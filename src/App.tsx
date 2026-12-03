@@ -33,10 +33,28 @@ function isRouteAdmin(pathname: string, search: string, hash: string): boolean {
   );
 }
 
-function isRoutePrivacyPolicy(pathname: string, hash: string): boolean {
-  const normalizedPath = pathname.toLowerCase().replace(/\/+$/, '');
+const TAB_TO_PATH: Record<NavTab, string> = {
+  home: '/',
+  about: '/about',
+  'nri-pio': '/nri-pio',
+  events: '/events',
+  magazine: '/magazine',
+  'publish-contact': '/contact',
+  'privacy-policy': '/privacy-policy',
+};
+
+function getTabFromUrl(pathname: string, hash: string): NavTab {
+  const normalizedPath = pathname.toLowerCase().replace(/\/+$/, '') || '/';
   const normalizedHash = hash.toLowerCase().replace(/^#\/?/, '');
-  return normalizedPath === '/privacy-policy' || normalizedHash === 'privacy-policy';
+  const target = normalizedPath !== '/' ? normalizedPath : (normalizedHash ? `/${normalizedHash}` : '/');
+
+  if (target === '/privacy-policy') return 'privacy-policy';
+  if (target === '/about' || target === '/about-us') return 'about';
+  if (target === '/nri-pio') return 'nri-pio';
+  if (target === '/events') return 'events';
+  if (target === '/magazine') return 'magazine';
+  if (target === '/contact' || target === '/contact-us' || target === '/publish-contact') return 'publish-contact';
+  return 'home';
 }
 
 export default function App() {
@@ -45,7 +63,7 @@ export default function App() {
   const [currentSearch, setCurrentSearch] = useState<string>(() => window.location.search);
   const [currentHash, setCurrentHash] = useState<string>(() => window.location.hash);
   const [currentTab, setCurrentTab] = useState<NavTab>(() =>
-    isRoutePrivacyPolicy(window.location.pathname, window.location.hash) ? 'privacy-policy' : 'home'
+    getTabFromUrl(window.location.pathname, window.location.hash)
   );
   const [selectedMagazineId, setSelectedMagazineId] = useState<MagazineEditionId>('uniting-indian-diaspora');
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -82,16 +100,14 @@ export default function App() {
     | null
   >(null);
 
-  // Synchronize browser history, popstate and hashchange for /admin and /privacy-policy routes
+  // Synchronize browser history, popstate and hashchange for /admin and all public SPA routes
   useEffect(() => {
     const handleUrlChange = () => {
       setCurrentPath(window.location.pathname);
       setCurrentSearch(window.location.search);
       setCurrentHash(window.location.hash);
-      if (isRoutePrivacyPolicy(window.location.pathname, window.location.hash)) {
-        setCurrentTab('privacy-policy');
-      } else if (!isRouteAdmin(window.location.pathname, window.location.search, window.location.hash)) {
-        setCurrentTab((prev) => (prev === 'privacy-policy' ? 'home' : prev));
+      if (!isRouteAdmin(window.location.pathname, window.location.search, window.location.hash)) {
+        setCurrentTab(getTabFromUrl(window.location.pathname, window.location.hash));
       }
     };
 
@@ -108,21 +124,19 @@ export default function App() {
     setCurrentPath(path);
     setCurrentSearch('');
     setCurrentHash('');
+    if (!isRouteAdmin(path, '', '')) {
+      setCurrentTab(getTabFromUrl(path, ''));
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSelectTab = (tab: NavTab) => {
     setCurrentTab(tab);
-    if (tab === 'privacy-policy') {
-      if (!isRoutePrivacyPolicy(window.location.pathname, window.location.hash)) {
-        window.history.pushState({}, '', '/privacy-policy');
-        setCurrentPath('/privacy-policy');
-        setCurrentSearch('');
-        setCurrentHash('');
-      }
-    } else if (isRoutePrivacyPolicy(window.location.pathname, window.location.hash)) {
-      window.history.pushState({}, '', '/');
-      setCurrentPath('/');
+    const nextPath = TAB_TO_PATH[tab] || '/';
+    const currentNormalized = (window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/');
+    if (currentNormalized !== nextPath || window.location.hash) {
+      window.history.pushState({}, '', nextPath);
+      setCurrentPath(nextPath);
       setCurrentSearch('');
       setCurrentHash('');
     }
