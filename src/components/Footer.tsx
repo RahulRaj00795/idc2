@@ -128,6 +128,18 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTab }) => {
                 </button>
               </li>
               <li>
+                <a
+                  href="/privacy-policy"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onSelectTab('privacy-policy');
+                  }}
+                  className="hover:text-orange-400 transition cursor-pointer"
+                >
+                  Privacy Policy
+                </a>
+              </li>
+              <li>
                 <a href="https://mea.gov.in" target="_blank" rel="noreferrer" className="hover:text-orange-400 transition">
                   Ministry of External Affairs
                 </a>
@@ -143,7 +155,19 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTab }) => {
 
         {/* Bottom copyright and disclaimer */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
-          <p>© {new Date().getFullYear()} Indian Diaspora Club. All rights reserved.</p>
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1">
+            <p>© {new Date().getFullYear()} Indian Diaspora Club. All rights reserved.</p>
+            <a
+              href="/privacy-policy"
+              onClick={(e) => {
+                e.preventDefault();
+                onSelectTab('privacy-policy');
+              }}
+              className="hover:text-orange-400 transition underline underline-offset-4"
+            >
+              Privacy Policy
+            </a>
+          </div>
           <p className="flex items-center space-x-1">
             <span>One Heritage. One Global Community. One Shared Vision.</span>
           </p>

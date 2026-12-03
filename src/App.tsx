@@ -16,6 +16,7 @@ import { NriPioHub } from './components/NriPioHub';
 import { EventsSection } from './components/EventsSection';
 import { MagazineSection } from './components/MagazineSection';
 import { PublishContact } from './components/PublishContact';
+import { PrivacyPolicy } from './components/PrivacyPolicy';
 import { AdminPanel } from './components/AdminPanel';
 import { Footer } from './components/Footer';
 import { ItemDetailModal } from './components/ItemDetailModal';
@@ -32,12 +33,20 @@ function isRouteAdmin(pathname: string, search: string, hash: string): boolean {
   );
 }
 
+function isRoutePrivacyPolicy(pathname: string, hash: string): boolean {
+  const normalizedPath = pathname.toLowerCase().replace(/\/+$/, '');
+  const normalizedHash = hash.toLowerCase().replace(/^#\/?/, '');
+  return normalizedPath === '/privacy-policy' || normalizedHash === 'privacy-policy';
+}
+
 export default function App() {
   // Routing state based on browser URL (path, search query, or hash)
   const [currentPath, setCurrentPath] = useState<string>(() => window.location.pathname);
   const [currentSearch, setCurrentSearch] = useState<string>(() => window.location.search);
   const [currentHash, setCurrentHash] = useState<string>(() => window.location.hash);
-  const [currentTab, setCurrentTab] = useState<NavTab>('home');
+  const [currentTab, setCurrentTab] = useState<NavTab>(() =>
+    isRoutePrivacyPolicy(window.location.pathname, window.location.hash) ? 'privacy-policy' : 'home'
+  );
   const [selectedMagazineId, setSelectedMagazineId] = useState<MagazineEditionId>('uniting-indian-diaspora');
   const [currentUser, setCurrentUser] = useState<User | null>(null);
 
@@ -73,12 +82,17 @@ export default function App() {
     | null
   >(null);
 
-  // Synchronize browser history, popstate and hashchange for /admin route
+  // Synchronize browser history, popstate and hashchange for /admin and /privacy-policy routes
   useEffect(() => {
     const handleUrlChange = () => {
       setCurrentPath(window.location.pathname);
       setCurrentSearch(window.location.search);
       setCurrentHash(window.location.hash);
+      if (isRoutePrivacyPolicy(window.location.pathname, window.location.hash)) {
+        setCurrentTab('privacy-policy');
+      } else if (!isRouteAdmin(window.location.pathname, window.location.search, window.location.hash)) {
+        setCurrentTab((prev) => (prev === 'privacy-policy' ? 'home' : prev));
+      }
     };
 
     window.addEventListener('popstate', handleUrlChange);
@@ -94,6 +108,24 @@ export default function App() {
     setCurrentPath(path);
     setCurrentSearch('');
     setCurrentHash('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSelectTab = (tab: NavTab) => {
+    setCurrentTab(tab);
+    if (tab === 'privacy-policy') {
+      if (!isRoutePrivacyPolicy(window.location.pathname, window.location.hash)) {
+        window.history.pushState({}, '', '/privacy-policy');
+        setCurrentPath('/privacy-policy');
+        setCurrentSearch('');
+        setCurrentHash('');
+      }
+    } else if (isRoutePrivacyPolicy(window.location.pathname, window.location.hash)) {
+      window.history.pushState({}, '', '/');
+      setCurrentPath('/');
+      setCurrentSearch('');
+      setCurrentHash('');
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -334,10 +366,7 @@ export default function App() {
         currentTab={currentTab}
         selectedMagazineId={selectedMagazineId}
         onSelectMagazine={(id) => setSelectedMagazineId(id)}
-        onSelectTab={(tab) => {
-          setCurrentTab(tab);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
+        onSelectTab={handleSelectTab}
       />
 
       {/* Main Content Area */}
@@ -348,12 +377,7 @@ export default function App() {
             <HomeBanner bannerUrl={homeBannerUrl} />
 
             {/* Official Indian Diaspora Club (IDC) Introduction & About Section */}
-            <HomeIdcIntro
-              onSelectTab={(tab) => {
-                setCurrentTab(tab);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-            />
+            <HomeIdcIntro onSelectTab={handleSelectTab} />
 
             {/* 1. Diaspora News with arrows matching sketch */}
             <NewsSlider
@@ -376,14 +400,7 @@ export default function App() {
           </>
         )}
 
-        {currentTab === 'about' && (
-          <AboutUs
-            onSelectTab={(tab) => {
-              setCurrentTab(tab);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-          />
-        )}
+        {currentTab === 'about' && <AboutUs onSelectTab={handleSelectTab} />}
 
         {currentTab === 'nri-pio' && <NriPioHub members={nriPioMembers} />}
 
@@ -398,14 +415,13 @@ export default function App() {
           <MagazineSection
             selectedEditionId={selectedMagazineId}
             onSelectEdition={(id) => setSelectedMagazineId(id)}
-            onSelectTab={(tab) => {
-              setCurrentTab(tab);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
+            onSelectTab={handleSelectTab}
           />
         )}
 
         {currentTab === 'publish-contact' && <PublishContact />}
+
+        {currentTab === 'privacy-policy' && <PrivacyPolicy />}
       </main>
 
       {/* Detail Modal for any clicked item */}
@@ -415,12 +431,7 @@ export default function App() {
       />
 
       {/* Footer matching sketch: Twitter | Facebook | Instagram | Youtube (No Admin button) */}
-      <Footer
-        onSelectTab={(tab) => {
-          setCurrentTab(tab);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-      />
+      <Footer onSelectTab={handleSelectTab} />
     </div>
   );
 }

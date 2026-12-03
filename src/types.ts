@@ -119,7 +119,7 @@ export type MagazineEditionId =
   | 'glorious-diaspora-pride-of-india'
   | 'special-edition-pbd-2019';
 
-export type NavTab = 'home' | 'about' | 'nri-pio' | 'events' | 'magazine' | 'publish-contact';
+export type NavTab = 'home' | 'about' | 'nri-pio' | 'events' | 'magazine' | 'publish-contact' | 'privacy-policy';
 
 
 
